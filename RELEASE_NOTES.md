@@ -1,5 +1,10 @@
 # pynmeagps Release Notes
 
+### RELEASE 1.2.1
+
+1. Performance enhancements - approx 25% improvement in transaction throughput.
+1. Add proprietary PUBX08 (NMEA-PUBX-SVSTATUS2) message for u-blox X20P HPG 2.12.
+
 ### RELEASE 1.2.0
 
 1. Fix dechunk CRLF issue #104

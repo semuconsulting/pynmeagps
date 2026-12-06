@@ -13,7 +13,9 @@ Created on 04 Mar 2021
 
 import re
 from datetime import date, datetime, time, timedelta, timezone
+from functools import reduce
 from math import acos, asin, atan2, cos, floor, pi, sin, sqrt
+from operator import xor
 from types import NoneType
 from typing import Literal
 
@@ -132,6 +134,8 @@ def calc_checksum(content: str) -> str:
     :rtype: str
     """
 
+    if content.isascii():  # fast path: C-level iteration over bytes
+        return f"{reduce(xor, content.encode(), 0):02X}"
     cksum = 0
     for sub in content:
         cksum ^= ord(sub)
@@ -173,6 +177,13 @@ def date2utc(dates: str, form: Literal["DT", "DTL", "DM"] = DT) -> date | str:
     """
 
     try:
+        if len(dates) == 6 and dates.isdigit() and dates.isascii():
+            a, b, c = int(dates[0:2]), int(dates[2:4]), int(dates[4:6])
+            yr = 1900 + c if c >= 69 else 2000 + c  # same pivot as %y
+            if form == "DM":
+                return date(yr, a, b)
+            if form != "DTL":
+                return date(yr, b, a)
         if form == "DM":
             dform = "%m%d%y"
         elif form == "DTL":
@@ -723,6 +734,23 @@ def time2utc(times: str) -> time | str:
     """
 
     try:
+        # fast path for well-formed hhmmss[.ss...] - avoids slow strptime
+        if (
+            len(times) >= 6
+            and times[:6].isdigit()
+            and (
+                len(times) == 6
+                or (times[6] == "." and times[7:].isdigit() and len(times) <= 13)
+            )
+            and times.isascii()
+        ):
+            frac = times[7:]  # 1-6 digits guaranteed by guard above
+            return time(
+                int(times[0:2]),
+                int(times[2:4]),
+                int(times[4:6]),
+                int(frac.ljust(6, "0")) if frac else 0,
+            )
         if len(times) == 6:  # decimal seconds is omitted
             times = times + ".00"
         utc = datetime.strptime(times, "%H%M%S.%f")

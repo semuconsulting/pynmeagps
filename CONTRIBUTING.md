@@ -6,7 +6,8 @@ If you're intending to make significant changes, please raise them in the [Discu
 
 Being one of our contributors, you agree and confirm that:
 
-* The work is all your own. For the avoidance of doubt, this means **no LLM (AI) coding agents such as Claude or Copilot** without clear attribution. I am happy to accept LLM advisories but would ask that you provide the **FULL UNREDACTED TRANSCRIPT** of the interaction.
+* The work is all your own. For the avoidance of doubt, this means **no LLM (AI) coding agents such as Claude or Copilot** without clear attribution. 
+* We are happy to accept LLM advisories but would ask that you provide the **FULL UNREDACTED TRANSCRIPT** of the interaction.
 * Your work will be distributed under a BSD 3-Clause License once your pull request is merged.
 * You submitted work fulfils or mostly fulfils our coding conventions, styles and standards.
 
@@ -34,6 +35,8 @@ Please write unittest examples for new code you create and add them to the `/tes
 ## Submitting changes
 
 Please send a [GitHub Pull Request to pynmeagps](https://github.com/semuconsulting/pynmeagps/pulls) with a clear list of what you've done (read more about [pull requests](https://docs.github.com/en/free-pro-team@latest/github/collaborating-with-issues-and-pull-requests/about-pull-requests)). Please follow our coding conventions (above) and make sure all of your commits are atomic (one feature per commit).
+
+**WE DO NOT ACCEPT FULLY AUTOMATED PULL REQUESTS FROM LLM AGENTS.**
 
 Please sign all commits - see [Signing GitHub Commits](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits) for instructions.
 

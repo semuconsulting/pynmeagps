@@ -266,9 +266,9 @@ class FillTest(unittest.TestCase):
         self.assertEqual(str(res), EXPECTED_RESULT)
 
     def testFill_UNKNOWN4(self):  # test GET constructor with unknown UBX msgid
-        EXPECTED_ERROR = "Unknown msgID UBX08 msgmode GET."
+        EXPECTED_ERROR = "Unknown msgID UBX09 msgmode GET."
         with self.assertRaises(NMEAMessageError) as context:
-            NMEAMessage("GN", "UBX", GET, payload=["08", 0, 0], validate=VALMSGID)
+            NMEAMessage("GN", "UBX", GET, payload=["09", 0, 0], validate=VALMSGID)
         self.assertTrue(EXPECTED_ERROR in str(context.exception))
 
     def testFill_UNKNOWN5(self):  # test GET constructor with unknown msgId
