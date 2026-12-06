@@ -12,7 +12,6 @@ Created on 04 Mar 2021
 
 import struct
 from datetime import datetime, timezone
-from logging import getLogger
 from types import NoneType
 from typing import Any, Literal
 
@@ -73,7 +72,6 @@ class NMEAMessage:
 
         # object is mutable during initialisation only
         super().__setattr__("_immutable", False)
-        self._logger = getLogger(__name__)
         self._validate = validate
         self._userdefined = {} if userdefined is None else userdefined
 
@@ -107,6 +105,9 @@ class NMEAMessage:
         self._offset = 0
         # flag to show message is being streamed rather than generated
         self._streaming = "payload" in kwargs
+        self._is_pssnsnc = talker + msgID == "PSSNSNC" or (
+            talker == "P" and msgID == "SSN" and kwargs.get("payload", [""])[0] == "SNC"
+        )
         self._do_attributes(**kwargs)
         self._immutable = True  # once initialised, object is immutable
 
@@ -214,7 +215,7 @@ class NMEAMessage:
             # all attribute values have been provided
             if self._streaming:
                 # remove group delimiters in proprietary PSSNSNC message
-                if self.identity == "PSSNSNC":
+                if self._is_pssnsnc:
                     self._payload[self._offset] = (
                         self._payload[self._offset].replace("[", "").replace("]", "")
                     )
@@ -243,15 +244,19 @@ class NMEAMessage:
         ):  # probably just an older device missing NMEA <=4.10 dict attributes
             return
 
-        setattr(self, anamr, val)  # add attribute to NMEAMessage object
+        self.__dict__[anamr] = val  # direct write: skips __setattr__ override
         if self._streaming:
             # override sign of lat/lon according to NS and EW values
             if adef == nmt.LND and hasattr(self, "lon"):
                 if isinstance(self.lon, (int, float)):
-                    self.lon = -abs(self.lon) if val == "W" else abs(self.lon)
+                    self.__dict__["lon"] = (
+                        -abs(self.lon) if val == "W" else abs(self.lon)
+                    )
             elif adef == nmt.LAD and hasattr(self, "lat"):
                 if isinstance(self.lat, (int, float)):
-                    self.lat = -abs(self.lat) if val == "S" else abs(self.lat)
+                    self.__dict__["lat"] = (
+                        -abs(self.lat) if val == "S" else abs(self.lat)
+                    )
         self._offset += 1  # move on to next attribute in payload definition
 
     def _set_attribute_nominal(self, payload: list):

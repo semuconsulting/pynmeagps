@@ -688,6 +688,7 @@ NMEA_MSGIDS_PROP = {
     "UBX04": "Time of Day and Clock Information",
     "UBX05": "Lat/Long Position Data",
     "UBX06": "Lat/Long Position Data",
+    "UBX08": "Satellite Status Data 2",
     "UBX40": "Set NMEA Message Output Rate",
     "UBX41": "Set Protocols and Baudrate",
     # ***************************************************************

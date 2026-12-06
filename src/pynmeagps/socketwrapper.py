@@ -49,7 +49,7 @@ class SocketWrapper:
         """
 
         if abs(bufsize) > MAXBUFSIZE:
-            raise (ValueError(f"Buffer size {bufsize} exceeds maximum {MAXBUFSIZE}"))
+            raise ValueError(f"Buffer size {bufsize} exceeds maximum {MAXBUFSIZE}")
 
         # configure logger with name "pygnssutils" in calling module
         self.logger = getLogger(__name__)
