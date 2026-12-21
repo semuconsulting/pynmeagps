@@ -1,5 +1,9 @@
 # pynmeagps Release Notes
 
+### RELEASE 1.2.2
+
+1. Fix to `utc2wnotow()` and `wnotow2utc()` routines for edge cases.
+
 ### RELEASE 1.2.1
 
 1. Performance enhancements - approx 25% improvement in transaction throughput.

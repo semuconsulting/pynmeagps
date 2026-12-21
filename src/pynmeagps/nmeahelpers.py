@@ -14,7 +14,7 @@ Created on 04 Mar 2021
 import re
 from datetime import date, datetime, time, timedelta, timezone
 from functools import reduce
-from math import acos, asin, atan2, cos, floor, pi, sin, sqrt
+from math import acos, asin, atan2, cos, pi, sin, sqrt
 from operator import xor
 from types import NoneType
 from typing import Literal
@@ -30,13 +30,14 @@ from pynmeagps.nmeatypes_core import (
     EPOCH0_GPS,
     EPOCH0_IRN,
     GAL,
-    GLO,
     GPS,
     IRN,
     LA,
     LN,
     NMEA_MSGIDS,
     NMEA_MSGIDS_PROP,
+    QZS,
+    SBA,
     WGS84,
     WGS84_FLATTENING,
     WGS84_SMAJ_AXIS,
@@ -79,6 +80,16 @@ Leapsecond reference table from NTC - Updated through IERS Bulletin C69
 https://hpiers.obspm.fr/iers/bul/bulc/ntp/leap-seconds.list
 File expires on 28 June 2027
 """
+WEEK_MS = 604_800_000
+# gnss: (base epoch, week number rollover)
+GNSS_WEEKS = {
+    GPS: (EPOCH0_GPS, 1024),
+    QZS: (EPOCH0_GPS, 1024),
+    SBA: (EPOCH0_GPS, 1024),
+    GAL: (EPOCH0_GAL, 4096),
+    BDS: (EPOCH0_BEIDOU, 8192),
+    IRN: (EPOCH0_IRN, 1024),
+}
 
 
 def area(
@@ -787,25 +798,27 @@ def utc2wnotow(
     if utc.tzinfo is None:
         utc = utc.replace(tzinfo=timezone.utc)
 
-    if gnss == BDS:
-        ep0 = EPOCH0_BEIDOU
-        rollover = 8192
-    elif gnss == GAL:
-        ep0 = EPOCH0_GAL
-        rollover = 4096
-    elif gnss == IRN:
-        ep0 = EPOCH0_IRN
-        rollover = 1024
-    else:
-        ep0 = EPOCH0_GPS
-        rollover = 1024
+    if gnss not in GNSS_WEEKS:
+        raise ValueError(f"unsupported GNSS: {gnss!r}")
+    ep0, rollover = GNSS_WEEKS[gnss]
 
-    ls = 0 if gnss == GLO else leapsecond(utc, gnss)
-    ts = ((utc - ep0).total_seconds() + ls) * 1000
-    wno = floor((utc - ep0).days / 7)
-    wnom = wno % rollover
-    tow = int(ts - wno * 604800000)
-    return wnom if modwno else wno, tow, ls
+    ls = leapsecond(utc, gnss)
+    # elapsed time in the GNSS time scale, as integer milliseconds
+    ms = (utc - ep0 + timedelta(seconds=ls)) // timedelta(milliseconds=1)
+    wno, tow = divmod(ms, WEEK_MS)
+    return wno % rollover if modwno else wno, tow, ls
+
+
+def _to_utc(epoch: datetime, ls: int | NoneType, gnss: str) -> datetime:
+    """
+    Convert an epoch in GNSS time scale to UTC.
+    """
+
+    if ls is None:
+        # first estimate UTC, then look up the offset in force at that UTC
+        estimate = epoch - timedelta(seconds=leapsecond(epoch, gnss))
+        ls = leapsecond(estimate, gnss)
+    return epoch - timedelta(seconds=ls)
 
 
 def wnotow2utc(
@@ -827,7 +840,7 @@ def wnotow2utc(
     If `ls` is None (the default), leapsecond offset will be
     automatically derived from NTC reference table.
 
-    If `autoroll` is True, rolls over modular wno to LATEST
+    If `autoroll` is True (and `modwno` is True), rolls over modular wno to LATEST
     date less than current date.
 
     e.g. if current date is 2026-04-17:
@@ -843,7 +856,7 @@ def wnotow2utc(
     - autoroll off: 1987-02-01 01:26:36+00:00
 
     :param int wno: week number (modular or mon-modular)
-    :param int tow: time of week in milliseconds (mod 604,800,000)
+    :param int tow: time of week in milliseconds (excess weeks carry into wno)
     :param int | NoneType ls: leapsecond offset (will be derived if None) (None)
     :param Literal["G","E","C","J","I"] = GPS) gnss: GNSS time system (GPS)
     :param bool autoroll: automatic rollover (False)
@@ -852,30 +865,23 @@ def wnotow2utc(
     :rtype: datetime
     """
 
-    if gnss == BDS:
-        ep0 = EPOCH0_BEIDOU
-        rollover = 8192
-    elif gnss == GAL:
-        ep0 = EPOCH0_GAL
-        rollover = 4096
-    elif gnss == IRN:
-        ep0 = EPOCH0_IRN
-        rollover = 1024
-    else:
-        ep0 = EPOCH0_GPS
-        rollover = 1024
-    wno = wno % rollover if modwno else wno
-    tow %= 604800000
-    current = datetime.now(timezone.utc)
-    i = 0
-    while True:
-        utc = ep0 + timedelta(days=(wno + (i * rollover)) * 7, milliseconds=tow)
-        if gnss != GLO:  # apply leapsecond offset
-            lps = leapsecond(utc, gnss) if ls is None else ls
-            utc -= timedelta(seconds=lps)
-        if not autoroll:
-            break
-        if utc + timedelta(days=rollover * 7) > current:
-            break
-        i += 1
-    return utc
+    if gnss not in GNSS_WEEKS:
+        raise ValueError(f"unsupported GNSS: {gnss!r}")
+    ep0, rollover = GNSS_WEEKS[gnss]
+
+    # carry whole weeks in tow into wno before applying the rollover
+    extra, tow = divmod(tow, WEEK_MS)
+    wno += extra
+    if modwno:
+        wno %= rollover
+
+    # epoch in the GNSS time scale
+    epoch = ep0 + timedelta(weeks=wno, milliseconds=tow)
+
+    if autoroll and modwno:  # a continuous wno is never rolled
+        period = timedelta(weeks=rollover)
+        current = datetime.now(timezone.utc)
+        while _to_utc(epoch + period, ls, gnss) <= current:
+            epoch += period
+
+    return _to_utc(epoch, ls, gnss)
