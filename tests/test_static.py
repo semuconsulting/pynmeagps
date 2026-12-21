@@ -719,7 +719,9 @@ class StaticTest(unittest.TestCase):
         wno, tow, ls = utc2wnotow(datetime(2026, 4, 1, 2, 3, 4))
         # print(wno, tow, ls)
         self.assertEqual((wno, tow, ls), (364, 266602000, 18))
-
+        wno, tow, ls = utc2wnotow(datetime(2026, 12, 26, 23, 59, 50),modwno=False)
+        # print(wno, tow, ls)
+        self.assertEqual((wno, tow, ls), (2451, 8000, 18))
 
 if __name__ == "__main__":
     # import sys;sys.argv = ['', 'Test.testName']
