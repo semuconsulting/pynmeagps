@@ -1,5 +1,9 @@
 # pynmeagps Release Notes
 
+### RELEASE 1.2.3
+
+1. Enhance `wnotow2utc()` routine to accommodate up to +1 future day.
+
 ### RELEASE 1.2.2
 
 1. Fix to `utc2wnotow()` and `wnotow2utc()` routines for edge cases.

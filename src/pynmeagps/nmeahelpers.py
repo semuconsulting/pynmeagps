@@ -880,7 +880,8 @@ def wnotow2utc(
 
     if autoroll and modwno:  # a continuous wno is never rolled
         period = timedelta(weeks=rollover)
-        current = datetime.now(timezone.utc)
+        # current = datetime.now(timezone.utc)
+        current = datetime.now(timezone.utc) + timedelta(days=1)
         while _to_utc(epoch + period, ls, gnss) <= current:
             epoch += period
 
